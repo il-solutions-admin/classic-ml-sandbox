@@ -1,98 +1,144 @@
 #!/usr/bin/env python3
 """
-Скрипт для инициализации MinIO bucket и тестирования подключения
+Скрипт для инициализации MinIO хранилища
+Создает bucket 'mlops-check' и структуру для MLflow
 """
 
+import os
 import boto3
 from botocore.exceptions import ClientError
-import os
+import logging
+
+# Настройка логирования
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 def init_minio():
-    """Инициализация MinIO bucket для MLflow"""
+    """Инициализация MinIO хранилища"""
     
     # Конфигурация MinIO
-    minio_config = {
-        'endpoint_url': 'http://localhost:9000',
-        'aws_access_key_id': 'minioadmin',
-        'aws_secret_access_key': 'minioadmin',
-        'region_name': 'us-east-1'
-    }
+    endpoint_url = os.getenv('AWS_ENDPOINT_URL', 'http://localhost:9000')
+    access_key = os.getenv('AWS_ACCESS_KEY_ID', 'minioadmin')
+    secret_key = os.getenv('AWS_SECRET_ACCESS_KEY', 'minioadmin')
+    region = os.getenv('AWS_DEFAULT_REGION', 'us-east-1')
     
-    # Создание клиента S3
-    s3_client = boto3.client('s3', **minio_config)
-    
-    bucket_name = 'mlops-check'
+    logger.info(f"Подключение к MinIO: {endpoint_url}")
+    logger.info(f"Access Key: {access_key}")
+    logger.info(f"Region: {region}")
     
     try:
-        # Проверяем, существует ли bucket
-        s3_client.head_bucket(Bucket=bucket_name)
-        print(f"✅ Bucket '{bucket_name}' уже существует")
-    except ClientError as e:
-        error_code = e.response['Error']['Code']
-        if error_code == '404':
-            # Bucket не существует, создаем его
-            try:
-                s3_client.create_bucket(Bucket=bucket_name)
-                print(f"✅ Bucket '{bucket_name}' успешно создан")
-            except ClientError as create_error:
-                print(f"❌ Ошибка при создании bucket: {create_error}")
+        # Создаем клиент S3
+        s3_client = boto3.client(
+            's3',
+            endpoint_url=endpoint_url,
+            aws_access_key_id=access_key,
+            aws_secret_access_key=secret_key,
+            region_name=region,
+            config=boto3.session.Config(signature_version='s3v4')
+        )
+        
+        # Проверяем подключение
+        s3_client.list_buckets()
+        logger.info("✅ Успешное подключение к MinIO")
+        
+        # Создаем bucket для MLops
+        bucket_name = 'mlops-check'
+        
+        try:
+            s3_client.create_bucket(Bucket=bucket_name)
+            logger.info(f"✅ Bucket '{bucket_name}' создан успешно")
+        except ClientError as e:
+            if e.response['Error']['Code'] == 'BucketAlreadyExists':
+                logger.info(f"ℹ️ Bucket '{bucket_name}' уже существует")
+            elif e.response['Error']['Code'] == 'BucketAlreadyOwnedByYou':
+                logger.info(f"ℹ️ Bucket '{bucket_name}' уже принадлежит вам")
+            else:
+                logger.error(f"❌ Ошибка при создании bucket: {e}")
                 return False
-        else:
-            print(f"❌ Ошибка при проверке bucket: {e}")
-            return False
-    
-    # Создаем структуру папок для MLflow
-    try:
-        # Создаем папку mlflow в bucket
-        s3_client.put_object(
-            Bucket=bucket_name,
-            Key='mlflow/',
-            Body=''
-        )
-        print("✅ Структура папок для MLflow создана")
         
-        # Тестируем запись файла
-        test_content = "MinIO connection test successful"
-        s3_client.put_object(
-            Bucket=bucket_name,
-            Key='mlflow/test.txt',
-            Body=test_content.encode('utf-8')
-        )
-        print("✅ Тест записи в MinIO прошел успешно")
+        # Создаем структуру папок
+        folders = [
+            'mlflow/',
+            'mlflow/artifacts/',
+            'mlflow/models/',
+            'data/',
+            'data/raw/',
+            'data/processed/',
+            'data/models/',
+            'logs/',
+            'temp/'
+        ]
         
-        # Тестируем чтение файла
-        response = s3_client.get_object(Bucket=bucket_name, Key='mlflow/test.txt')
-        content = response['Body'].read().decode('utf-8')
-        if content == test_content:
-            print("✅ Тест чтения из MinIO прошел успешно")
-        else:
-            print("❌ Ошибка при чтении тестового файла")
-            return False
+        for folder in folders:
+            try:
+                s3_client.put_object(
+                    Bucket=bucket_name,
+                    Key=folder,
+                    Body=''
+                )
+                logger.info(f"✅ Папка '{folder}' создана")
+            except Exception as e:
+                logger.warning(f"⚠️ Не удалось создать папку '{folder}': {e}")
+        
+        # Тестируем запись и чтение
+        test_key = 'test/connection_test.txt'
+        test_content = 'MinIO connection test successful!'
+        
+        try:
+            # Записываем тестовый файл
+            s3_client.put_object(
+                Bucket=bucket_name,
+                Key=test_key,
+                Body=test_content.encode('utf-8')
+            )
+            logger.info(f"✅ Тестовый файл записан: {test_key}")
             
-    except ClientError as e:
-        print(f"❌ Ошибка при создании структуры папок: {e}")
+            # Читаем тестовый файл
+            response = s3_client.get_object(Bucket=bucket_name, Key=test_key)
+            content = response['Body'].read().decode('utf-8')
+            
+            if content == test_content:
+                logger.info("✅ Тест чтения/записи прошел успешно")
+            else:
+                logger.error("❌ Тест чтения/записи не прошел")
+                return False
+                
+            # Удаляем тестовый файл
+            s3_client.delete_object(Bucket=bucket_name, Key=test_key)
+            logger.info("✅ Тестовый файл удален")
+            
+        except Exception as e:
+            logger.error(f"❌ Ошибка при тестировании: {e}")
+            return False
+        
+        logger.info("🎉 Инициализация MinIO завершена успешно!")
+        return True
+        
+    except Exception as e:
+        logger.error(f"❌ Ошибка подключения к MinIO: {e}")
         return False
-    
-    print("\n🎉 MinIO успешно инициализирован!")
-    print(f"📁 Bucket: {bucket_name}")
-    print(f"🌐 Endpoint: {minio_config['endpoint_url']}")
-    print(f"🔑 Access Key: {minio_config['aws_access_key_id']}")
-    
-    return True
 
-if __name__ == "__main__":
-    print("🚀 Инициализация MinIO...")
+def main():
+    """Основная функция"""
+    print("🚀 Инициализация MinIO хранилища...")
     print("=" * 50)
     
     success = init_minio()
     
     if success:
-        print("\n✅ MinIO готов к использованию!")
+        print("\n✅ MinIO успешно инициализирован!")
         print("\n📋 Следующие шаги:")
-        print("1. Откройте MinIO Console: http://localhost:9001")
-        print("2. Войдите с учетными данными: minioadmin / minioadmin")
+        print("1. Откройте MinIO консоль: http://localhost:9001")
+        print("2. Войдите с логином: minioadmin / minioadmin")
         print("3. Проверьте bucket 'mlops-check'")
         print("4. Запустите MLflow: http://localhost:5050")
+        print("5. Запустите Jupyter: http://localhost:8888")
     else:
-        print("\n❌ Ошибка при инициализации MinIO")
-        print("Проверьте, что MinIO запущен: docker-compose up -d")
+        print("\n❌ Ошибка инициализации MinIO")
+        print("Проверьте:")
+        print("- Запущен ли MinIO контейнер")
+        print("- Правильность переменных окружения")
+        print("- Логи контейнера: docker-compose logs minio")
+
+if __name__ == "__main__":
+    main()

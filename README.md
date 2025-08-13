@@ -1,71 +1,146 @@
-# 🚀 MLOps Песочница
+# 🚀 MLOps Sandbox
 
-Полнофункциональная среда для экспериментов с MLOps, включающая все необходимые инструменты для разработки, обучения и развертывания моделей машинного обучения.
+Полнофункциональная MLOps песочница для разработки, тестирования и развертывания машинного обучения с использованием современных инструментов и технологий.
 
-## 🎯 Что это такое?
+## 🏗️ Архитектура
 
-Это локальная песочница, которая эмулирует производственную MLOps инфраструктуру на вашем компьютере. Вместо использования облачных сервисов, все компоненты работают локально через Docker.
+### Сервисы
 
-## 🛠️ Что включено
+| Сервис | Описание | URL | Логин/Пароль |
+|--------|----------|-----|---------------|
+| **MinIO** | S3-совместимое локальное хранилище | http://localhost:9001 | `minioadmin` / `minioadmin` |
+| **MLflow** | Управление ML жизненным циклом | http://localhost:5050 | - |
+| **Jupyter** | Интерактивная разработка | http://localhost:8888 | - |
+| **Airflow** | Оркестрация рабочих процессов | http://localhost:8080 | `airflow` / `airflow` |
+| **Hadoop** | Распределенное хранение | http://localhost:9870 | - |
 
-| Сервис | Описание | URL | Логин |
-|--------|----------|-----|-------|
-| **MinIO** | S3-совместимое хранилище для данных и артефактов | API: http://localhost:9000<br>Console: http://localhost:9001 | `minioadmin` / `minioadmin` |
-| **MLflow** | Отслеживание экспериментов и управление моделями | http://localhost:5050 | - |
-| **Jupyter** | Интерактивная разработка и обучение моделей | http://localhost:8888 | - |
-| **Airflow** | Планировщик задач и оркестрация пайплайнов | http://localhost:8080 | `airflow` / `airflow` |
-| **Hadoop** | Распределенное хранение и обработка данных | NameNode: http://localhost:9870 | - |
+### MinIO - Локальное S3 хранилище
+
+- **API Endpoint**: `http://localhost:9000`
+- **Web Console**: `http://localhost:9001`
+- **Bucket**: `mlops-check`
+- **Структура папок**:
+  - `mlflow/` - артефакты MLflow
+  - `data/` - данные для обучения
+  - `models/` - обученные модели
+  - `logs/` - логи выполнения
 
 ## 🚀 Быстрый старт
 
 ### Предварительные требования
 
-- **Docker Desktop** (для Windows/Mac) или **Docker + Docker Compose** (для Linux)
-- **Python 3.8+** с pip
-- **Git** для клонирования репозитория
+- Docker и Docker Compose
+- Python 3.8+
+- Git
 
-### Шаг 1: Клонирование и запуск
+### Запуск проекта
 
+#### Windows (PowerShell)
+```powershell
+# Клонируйте репозиторий
+git clone <your-repo-url>
+cd aflow
+
+# Создайте .env файл
+copy env.example .env
+
+# Запустите проект
+.\start-project.ps1
+```
+
+#### Linux/Mac
 ```bash
 # Клонируйте репозиторий
 git clone <your-repo-url>
 cd aflow
 
-# Запустите проект (выберите команду для вашей ОС)
-# Для Windows:
-.\start-project.ps1
+# Создайте .env файл
+cp env.example .env
 
-# Для Linux/Mac:
+# Запустите проект
 ./start-project.sh
-
-# Или вручную:
-docker-compose up -d
 ```
 
-### Шаг 2: Инициализация MinIO
+#### Ручной запуск
+```bash
+# Создайте .env файл
+cp env.example .env
+
+# Запустите все сервисы
+docker-compose up -d
+
+# Дождитесь запуска MinIO
+docker-compose logs -f minio
+```
+
+### Инициализация MinIO
+
+После запуска всех сервисов инициализируйте MinIO:
 
 ```bash
 # Установите зависимости
 pip install -r requirements.txt
 
-# Инициализируйте MinIO bucket
+# Инициализируйте MinIO
 python init-minio.py
-```
 
-### Шаг 3: Проверка работы
-
-```bash
-# Проверьте подключение ко всем сервисам
+# Проверьте подключение
 python test-minio.py
 ```
 
-## 📚 Как использовать
+## 📁 Структура проекта
 
-### 🔍 Исследование данных
+```
+aflow/
+├── dags/                    # Airflow DAG'и
+├── data/                    # Данные для обучения
+├── jupyter-data/           # Jupyter notebooks
+├── logs/                   # Логи Airflow
+├── plugins/                # Плагины Airflow
+├── config/                 # Конфигурация
+├── docker-compose.yml      # Docker Compose конфигурация
+├── Dockerfile              # Образ для Airflow
+├── Dockerfile.jupyter      # Образ для Jupyter
+├── requirements.txt        # Python зависимости
+├── init-minio.py          # Инициализация MinIO
+├── test-minio.py          # Тестирование MinIO
+└── README.md              # Документация
+```
 
-1. **Откройте Jupyter**: http://localhost:8888
-2. **Создайте новую тетрадку** или откройте существующую из папки `dags/`
-3. **Подключитесь к MinIO** для загрузки данных:
+## 🔧 Конфигурация
+
+### Переменные окружения (.env)
+
+```bash
+# MinIO Configuration
+MINIO_ROOT_USER=minioadmin
+MINIO_ROOT_PASSWORD=minioadmin
+
+# Airflow Configuration
+AIRFLOW_UID=50000
+AIRFLOW_PROJ_DIR=.
+_AIRFLOW_WWW_USER_USERNAME=airflow
+_AIRFLOW_WWW_USER_PASSWORD=airflow
+
+# MLflow Configuration
+MLFLOW_TRACKING_URI=http://localhost:5050
+```
+
+### Портфолио
+
+| Сервис | Внешний порт | Внутренний порт |
+|--------|--------------|-----------------|
+| MinIO API | 9000 | 9000 |
+| MinIO Console | 9001 | 9001 |
+| MLflow | 5050 | 5000 |
+| Jupyter | 8888 | 8888 |
+| Airflow | 8080 | 8080 |
+| Hadoop NameNode | 9870 | 9870 |
+| Hadoop DataNode | 9864 | 9864 |
+
+## 💻 Использование
+
+### 1. Исследование данных (Jupyter + MinIO)
 
 ```python
 import boto3
@@ -81,227 +156,130 @@ s3_client = boto3.client(
 )
 
 # Загрузка данных
-response = s3_client.get_object(Bucket='mlops-check', Key='data/your_dataset.csv')
+s3_client.upload_file('data/train.csv', 'mlops-check', 'data/raw/train.csv')
+
+# Чтение данных
+response = s3_client.get_object(Bucket='mlops-check', Key='data/raw/train.csv')
 df = pd.read_csv(response['Body'])
 ```
 
-### 🧪 Эксперименты с MLflow
-
-1. **Откройте MLflow**: http://localhost:5050
-2. **В Jupyter создайте эксперимент**:
+### 2. MLflow эксперименты
 
 ```python
 import mlflow
+import mlflow.sklearn
 
 # Настройка MLflow
 mlflow.set_tracking_uri("http://localhost:5050")
-mlflow.set_experiment("my_experiment")
+mlflow.set_experiment("my-experiment")
 
 # Логирование параметров и метрик
 with mlflow.start_run():
-    mlflow.log_param("learning_rate", 0.01)
-    mlflow.log_param("epochs", 100)
+    mlflow.log_param("alpha", 0.1)
+    mlflow.log_metric("rmse", 0.5)
     
-    # Ваш код обучения модели
-    # ...
-    
-    mlflow.log_metric("accuracy", 0.95)
-    mlflow.log_metric("loss", 0.12)
-    
-    # Сохранение модели
+    # Сохранение модели в MinIO
     mlflow.sklearn.log_model(model, "model")
 ```
 
-### 🔄 Автоматизация с Airflow
-
-1. **Откройте Airflow**: http://localhost:8080
-2. **Создайте DAG** в папке `dags/`:
+### 3. Airflow автоматизация
 
 ```python
 from airflow import DAG
 from airflow.operators.python_operator import PythonOperator
-from datetime import datetime, timedelta
+from datetime import datetime
 
 def train_model():
     # Ваш код обучения модели
     pass
 
-def evaluate_model():
-    # Ваш код оценки модели
-    pass
-
-default_args = {
-    'owner': 'airflow',
-    'depends_on_past': False,
-    'start_date': datetime(2024, 1, 1),
-    'email_on_failure': False,
-    'email_on_retry': False,
-    'retries': 1,
-    'retry_delay': timedelta(minutes=5),
-}
-
-dag = DAG(
-    'ml_pipeline',
-    default_args=default_args,
-    description='ML Training Pipeline',
-    schedule_interval=timedelta(days=1),
-)
+dag = DAG('ml_pipeline', start_date=datetime(2024, 1, 1))
 
 train_task = PythonOperator(
     task_id='train_model',
     python_callable=train_model,
-    dag=dag,
+    dag=dag
 )
-
-evaluate_task = PythonOperator(
-    task_id='evaluate_model',
-    python_callable=evaluate_model,
-    dag=dag,
-)
-
-train_task >> evaluate_task
 ```
 
-### 📊 Работа с большими данными
-
-1. **Откройте Hadoop NameNode**: http://localhost:9870
-2. **Используйте PySpark в Jupyter**:
+### 4. PySpark + Hadoop
 
 ```python
 from pyspark.sql import SparkSession
 
 # Создание Spark сессии
 spark = SparkSession.builder \
-    .appName("MLOps Sandbox") \
-    .config("spark.sql.adaptive.enabled", "true") \
+    .appName("MLOps") \
+    .config("spark.hadoop.fs.defaultFS", "hdfs://localhost:8020") \
     .getOrCreate()
 
-# Загрузка данных
-df = spark.read.csv("hdfs://hadoop:8020/jupyter-share/your_data.csv", header=True)
-
-# Обработка данных
-result = df.groupBy("category").count()
-result.show()
+# Чтение данных из HDFS
+df = spark.read.csv("hdfs://localhost:8020/jupyter-share/data.csv")
 ```
 
-## 🗂️ Структура проекта
+## 📊 Мониторинг и логи
 
-```
-aflow/
-├── dags/                    # Airflow DAG'и и Jupyter тетрадки
-│   ├── lab1_lr/           # Лабораторная работа 1: Линейная регрессия
-│   ├── lab2/              # Лабораторная работа 2: Деревья решений
-│   └── analysis_results/  # Результаты анализа моделей
-├── config/                 # Конфигурационные файлы
-├── plugins/                # Плагины Airflow
-├── jupyter-data/          # Данные для Jupyter
-├── logs/                  # Логи Airflow
-├── docker-compose.yml     # Конфигурация Docker
-├── requirements.txt       # Python зависимости
-└── README.md             # Это файл
-```
-
-## 🔧 Настройка и конфигурация
-
-### Переменные окружения
-
-Создайте файл `.env` в корне проекта:
+### Просмотр логов
 
 ```bash
-# MinIO Configuration
-MINIO_ROOT_USER=minioadmin
-MINIO_ROOT_PASSWORD=minioadmin
+# Логи конкретного сервиса
+docker-compose logs -f [service-name]
 
-# Airflow Configuration
-AIRFLOW_UID=50000
-AIRFLOW_PROJ_DIR=.
+# Логи всех сервисов
+docker-compose logs -f
 
-# MLflow Configuration
-MLFLOW_TRACKING_URI=http://localhost:5050
+# Логи с временными метками
+docker-compose logs -f --timestamps
 ```
 
-### Пользовательские настройки
-
-- **Изменение портов**: отредактируйте `docker-compose.yml`
-- **Добавление сервисов**: добавьте новые сервисы в `docker-compose.yml`
-- **Настройка MLflow**: измените переменные окружения в сервисе `mlflow-service`
-
-## 🧪 Примеры использования
-
-### Пример 1: Простой ML пайплайн
-
-1. **Загрузите данные** в MinIO через Console
-2. **Создайте тетрадку** в Jupyter для предобработки
-3. **Обучите модель** и залогируйте в MLflow
-4. **Создайте DAG** в Airflow для автоматизации
-
-### Пример 2: Анализ данных
-
-1. **Используйте существующие тетрадки** из папки `dags/`
-2. **Изучите примеры** в `lab1_lr/` и `lab2/`
-3. **Адаптируйте код** под ваши данные
-
-### Пример 3: MLOps пайплайн
-
-1. **Создайте полный пайплайн** от данных до развертывания
-2. **Используйте MLflow** для версионирования моделей
-3. **Настройте мониторинг** через Airflow
-
-## 🚨 Устранение неполадок
-
-### Проблема: Сервисы не запускаются
+### Проверка статуса
 
 ```bash
-# Проверьте статус
+# Статус всех сервисов
 docker-compose ps
 
-# Посмотрите логи
-docker-compose logs [service-name]
+# Использование ресурсов
+docker stats
 
-# Перезапустите сервис
-docker-compose restart [service-name]
+# Проверка здоровья
+docker-compose ps --format "table {{.Name}}\t{{.Status}}\t{{.Ports}}"
 ```
 
-### Проблема: MinIO недоступен
+## 🛠️ Полезные команды
+
+### Docker Compose
 
 ```bash
-# Проверьте подключение
-python test-minio.py
+# Запуск
+docker-compose up -d
 
-# Пересоздайте bucket
-python init-minio.py
-```
+# Остановка
+docker-compose down
 
-### Проблема: MLflow не подключается к MinIO
+# Перезапуск
+docker-compose restart
 
-```bash
-# Проверьте переменные окружения
-docker-compose exec mlflow-service env | grep AWS
-
-# Перезапустите MLflow
-docker-compose restart mlflow-service
-```
-
-## 📖 Полезные команды
-
-```bash
-# Управление проектом
-docker-compose up -d          # Запуск
-docker-compose down           # Остановка
-docker-compose restart        # Перезапуск
-docker-compose logs -f        # Просмотр логов
-
-# Проверка состояния
-docker-compose ps             # Статус сервисов
-docker system df              # Использование диска
-docker stats                  # Статистика контейнеров
+# Пересборка
+docker-compose build --no-cache
 
 # Очистка
-docker-compose down -v        # Удаление volumes
-docker system prune           # Очистка неиспользуемых ресурсов
+docker-compose down --volumes --remove-orphans
 ```
 
-## 🔄 Обновление проекта
+### Управление сервисами
+
+```bash
+# Запуск конкретного сервиса
+docker-compose up -d [service-name]
+
+# Остановка конкретного сервиса
+docker-compose stop [service-name]
+
+# Логи конкретного сервиса
+docker-compose logs [service-name]
+```
+
+## 🔄 Обновление
 
 ```bash
 # Остановите проект
@@ -310,29 +288,46 @@ docker-compose down
 # Обновите код
 git pull origin main
 
-# Пересоберите и запустите
-docker-compose up -d --build
+# Пересоберите образы
+docker-compose build --no-cache
+
+# Запустите заново
+docker-compose up -d
 ```
 
-## 🤝 Вклад в проект
+## 🆘 Устранение неполадок
 
-1. **Fork** репозитория
-2. **Создайте ветку** для новой функции
-3. **Внесите изменения** и протестируйте
-4. **Создайте Pull Request**
+### Частые проблемы
 
-## 📞 Поддержка
+1. **MinIO не запускается**
+   - Проверьте порты 9000 и 9001
+   - Убедитесь, что Docker имеет достаточно памяти
 
-- **Документация**: `minio-setup.md`, `MIGRATION-GUIDE.md`
-- **Проблемы**: создайте Issue в репозитории
-- **Вопросы**: используйте Discussions
+2. **MLflow не подключается к MinIO**
+   - Проверьте переменные окружения
+   - Убедитесь, что MinIO запущен
 
-## 📄 Лицензия
+3. **Airflow не стартует**
+   - Проверьте права доступа к папкам
+   - Убедитесь, что PostgreSQL запущен
 
-Этот проект распространяется под лицензией MIT. См. файл `LICENSE` для подробностей.
+4. **Jupyter kernel errors**
+   - Перезапустите Jupyter контейнер
+   - Создайте новый notebook
 
----
+### Полезные команды диагностики
 
-**🎉 Готово! Теперь у вас есть полнофункциональная MLOps песочница для экспериментов и обучения.**
+```bash
+# Проверка сетевых соединений
+docker network ls
+docker network inspect aflow_default
 
-**💡 Совет**: Начните с изучения примеров в папке `dags/` и постепенно создавайте собственные пайплайны.
+# Проверка volumes
+docker volume ls
+docker volume inspect aflow_minio-data
+
+# Проверка образов
+docker images | grep aflow
+```
+
+
