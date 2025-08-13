@@ -6,3 +6,63 @@ pandas==2.2.2
 psycopg2-binary==2.9.9
 scikit-learn==1.5.1
 catboost
+requests>=2.31.0
+
+# Основные научные библиотеки
+numpy
+pandas
+scipy
+
+# Машинное обучение
+scikit-learn
+xgboost
+lightgbm
+catboost
+
+# Глубокое обучение
+tensorflow
+torch
+torchvision
+keras
+
+# Визуализация
+matplotlib
+seaborn
+plotly
+bokeh
+
+# Jupyter и расширения
+jupyterlab==4.0.9
+ipywidgets==8.1.0
+jupyterlab-server==2.25.0
+
+# Дополнительные ML библиотеки
+optuna
+shap
+eli5
+lime
+
+# Обработка данных
+openpyxl
+xlrd
+sqlalchemy
+psycopg2-binary
+
+# Статистика
+statsmodels
+pingouin
+
+# Утилиты
+tqdm
+joblib
+
+# S3 и облачное хранилище (MinIO)
+boto3
+s3fs
+minio
+
+# MLflow для экспериментов
+mlflow
+
+# Дополнительные зависимости для MinIO
+botocore>=1.34.0
